@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tarea.dart';
@@ -9,7 +8,7 @@ import '../models/seguimiento_tarea.dart';
 
 class DetalleTareaScreen extends StatefulWidget {
   final Tarea tarea;
-    final ApiService apiService;
+  final ApiService apiService;
   final AlmacenamientoService almacenamientoService;
 
   const DetalleTareaScreen({
@@ -18,83 +17,89 @@ class DetalleTareaScreen extends StatefulWidget {
     this.apiService = const ApiService(),
     this.almacenamientoService = const AlmacenamientoService(),
   });
-    @override
-  State<DetalleTareaScreen> createState() =>
-      _DetalleTareaScreenState();
+  @override
+  State<DetalleTareaScreen> createState() => _DetalleTareaScreenState();
 }
+
 class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
   late Tarea _tarea;
-  Future<List<SeguimientoTarea>> _obtenerHistorial() async {
-  final seguimientos =
-      await widget.almacenamientoService.obtenerSeguimientos();
 
-  return seguimientos
-      .where((seguimiento) => seguimiento.tareaId == _tarea.id)
-      .toList();
-}
-    @override
+  Future<List<SeguimientoTarea>> _obtenerHistorial() async {
+    final seguimientos = await widget.almacenamientoService
+        .obtenerSeguimientos();
+
+    final historial = seguimientos
+        .where((seguimiento) => seguimiento.tareaId == _tarea.id)
+        .toList();
+
+    historial.sort((a, b) => b.fecha.compareTo(a.fecha));
+
+    return historial;
+  }
+
+  @override
   void initState() {
     super.initState();
     _tarea = widget.tarea;
   }
-  Future<void> _editarTarea() async {
-  final resultado = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => FormularioTareaScreen(
-        tarea: _tarea,
-        apiService: widget.apiService,
-        almacenamientoService: widget.almacenamientoService,
-      ),
-    ),
-  );
 
-  if (resultado == true && mounted) {
-    final tareas = await widget.almacenamientoService.obtenerTareas();
-     if (!mounted) return;
-    final tareaActualizada = tareas.firstWhere(
-      (tarea) => tarea.id == _tarea.id,
+  Future<void> _editarTarea() async {
+    final resultado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FormularioTareaScreen(
+          tarea: _tarea,
+          apiService: widget.apiService,
+          almacenamientoService: widget.almacenamientoService,
+        ),
+      ),
     );
 
-    setState(() {
-      _tarea = tareaActualizada;
-    });
+    if (resultado == true && mounted) {
+      final tareas = await widget.almacenamientoService.obtenerTareas();
+      if (!mounted) return;
+      final tareaActualizada = tareas.firstWhere(
+        (tarea) => tarea.id == _tarea.id,
+      );
+
+      setState(() {
+        _tarea = tareaActualizada;
+      });
+      Navigator.pop(context, true);
+    }
+  }
+
+  Future<void> _eliminarTarea() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar tarea'),
+        content: const Text('¿Estás seguro de que deseas eliminar esta tarea?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    await widget.almacenamientoService.eliminarTarea(_tarea.id);
+
+    if (!mounted) return;
+
     Navigator.pop(context, true);
   }
-}
-Future<void> _eliminarTarea() async {
-  final confirmar = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Eliminar tarea'),
-      content: const Text(
-        '¿Estás seguro de que deseas eliminar esta tarea?',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-          ),
-          child: const Text('Eliminar'),
-        ),
-      ],
-    ),
-  );
-
-  if (confirmar != true || !mounted) return;
-
-  await widget.almacenamientoService.eliminarTarea(_tarea.id);
-
-  if (!mounted) return;
-
-  Navigator.pop(context, true);
-}
 
   Color _colorEstado(String estado) {
     switch (estado) {
@@ -115,17 +120,17 @@ Future<void> _eliminarTarea() async {
       appBar: AppBar(
         title: const Text('Detalle de tarea'),
         actions: [
-    IconButton(
-      onPressed: _editarTarea,
-      icon: const Icon(Icons.edit),
-      tooltip: 'Editar tarea',
-    ),
-    IconButton(
-      onPressed: _eliminarTarea,
-      icon: const Icon(Icons.delete),
-      tooltip: 'Eliminar tarea',
-    ),
-  ],
+          IconButton(
+            onPressed: _editarTarea,
+            icon: const Icon(Icons.edit),
+            tooltip: 'Editar tarea',
+          ),
+          IconButton(
+            onPressed: _eliminarTarea,
+            icon: const Icon(Icons.delete),
+            tooltip: 'Eliminar tarea',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -136,11 +141,7 @@ Future<void> _eliminarTarea() async {
               child: CircleAvatar(
                 radius: 35,
                 backgroundColor: color.withValues(alpha: 0.15),
-                child: Icon(
-                  Icons.assignment_outlined,
-                  size: 35,
-                  color: color,
-                ),
+                child: Icon(Icons.assignment_outlined, size: 35, color: color),
               ),
             ),
             const SizedBox(height: 24),
@@ -149,10 +150,7 @@ Future<void> _eliminarTarea() async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(
-              _tarea.titulo,
-              style: const TextStyle(fontSize: 20),
-            ),
+            Text(_tarea.titulo, style: const TextStyle(fontSize: 20)),
             const Divider(height: 32),
             const Text(
               'Descripción',
@@ -186,10 +184,7 @@ Future<void> _eliminarTarea() async {
               title: const Text('Estado'),
               subtitle: Text(
                 _tarea.estado,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: color, fontWeight: FontWeight.bold),
               ),
             ),
             const Divider(height: 32),
@@ -204,9 +199,7 @@ Future<void> _eliminarTarea() async {
               future: _obtenerHistorial(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 if (snapshot.hasError) {
