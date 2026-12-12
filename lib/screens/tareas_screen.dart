@@ -8,6 +8,7 @@ import '../services/almacenamiento_service.dart';
 import 'detalle_tarea_screen.dart';
 import '../models/usuario.dart';
 import 'formulario_tarea_screen.dart';
+import '../widgets/selector_orden_tareas.dart';
 
 class TareasScreen extends StatefulWidget {
   final ApiService apiService;
@@ -27,6 +28,7 @@ class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Tarea>> _tareasFuture;
   late Future<List<Usuario>> _usuariosFuture;
   String _filtroEstado = 'Todas';
+  bool _ordenAscendente = true;
   final TextEditingController _busquedaController = TextEditingController();
 
   String _busqueda = '';
@@ -50,7 +52,6 @@ class _TareasScreenState extends State<TareasScreen> {
     if (tareasGuardadas.isNotEmpty) {
       return tareasGuardadas;
     }
-
     final tareasApi = await widget.apiService.obtenerTareas();
 
     await widget.almacenamientoService.guardarTareas(tareasApi);
@@ -78,7 +79,6 @@ class _TareasScreenState extends State<TareasScreen> {
         ),
       ),
     );
-
     if (resultado == true && mounted) {
       setState(_cargarTareas);
     }
@@ -104,7 +104,6 @@ class _TareasScreenState extends State<TareasScreen> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (snapshot.hasError) {
             return Center(
               child: Column(
@@ -125,26 +124,36 @@ class _TareasScreenState extends State<TareasScreen> {
               ),
             );
           }
-
           final tareas = snapshot.data ?? [];
-
           final tareasPorEstado = _filtroEstado == 'Todas'
               ? tareas
               : tareas.where((tarea) => tarea.estado == _filtroEstado).toList();
-
           final textoBusqueda = _busqueda.toLowerCase().trim();
 
           final tareasFiltradas = tareasPorEstado.where((tarea) {
             return tarea.titulo.toLowerCase().contains(textoBusqueda) ||
                 tarea.descripcion.toLowerCase().contains(textoBusqueda);
           }).toList();
-
+          tareasFiltradas.sort((a, b) {
+            final resultado = a.titulo.toLowerCase().compareTo(
+              b.titulo.toLowerCase(),
+            );
+            return _ordenAscendente ? resultado : -resultado;
+          });
           if (tareas.isEmpty) {
             return const Center(child: Text('No hay tareas disponibles'));
           }
           return Column(
             children: [
               ResumenTareasWidget(tareas: tareas),
+              SelectorOrdenTareas(
+                ascendente: _ordenAscendente,
+                onChanged: (valor) {
+                  setState(() {
+                    _ordenAscendente = valor;
+                  });
+                },
+              ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TextField(
