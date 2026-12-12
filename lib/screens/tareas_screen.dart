@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tarea.dart';
@@ -23,6 +22,7 @@ class TareasScreen extends StatefulWidget {
 
 class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Tarea>> _tareasFuture;
+  String _filtroEstado = 'Todas';
 
   @override
   void initState() {
@@ -31,8 +31,7 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 
   Future<List<Tarea>> _obtenerTareas() async {
-    final tareasGuardadas =
-        await widget.almacenamientoService.obtenerTareas();
+    final tareasGuardadas = await widget.almacenamientoService.obtenerTareas();
 
     if (tareasGuardadas.isNotEmpty) {
       return tareasGuardadas;
@@ -50,20 +49,20 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 
   Future<void> _abrirFormulario() async {
-  final resultado = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => FormularioTareaScreen(
-        apiService: widget.apiService,
-        almacenamientoService: widget.almacenamientoService,
+    final resultado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FormularioTareaScreen(
+          apiService: widget.apiService,
+          almacenamientoService: widget.almacenamientoService,
+        ),
       ),
-    ),
-  );
+    );
 
-  if (resultado == true && mounted) {
-    setState(_cargarTareas);
+    if (resultado == true && mounted) {
+      setState(_cargarTareas);
+    }
   }
-}
 
   Color _colorEstado(String estado) {
     switch (estado) {
@@ -80,23 +79,21 @@ class _TareasScreenState extends State<TareasScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Gestión de tareas'),
-          centerTitle: true,
-          actions: [
-            IconButton(
-              onPressed: _abrirFormulario,
-              tooltip: 'Nueva tarea',
-              icon: const Icon(Icons.add_circle_outline),
-            ),
-          ],
-        ),
+        title: const Text('Gestión de tareas'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: _abrirFormulario,
+            tooltip: 'Nueva tarea',
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<Tarea>>(
         future: _tareasFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
@@ -104,11 +101,7 @@ class _TareasScreenState extends State<TareasScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.error_outline,
-                    size: 55,
-                    color: Colors.red,
-                  ),
+                  const Icon(Icons.error_outline, size: 55, color: Colors.red),
                   const SizedBox(height: 12),
                   const Text('No se pudieron cargar las tareas'),
                   const SizedBox(height: 12),
@@ -125,66 +118,97 @@ class _TareasScreenState extends State<TareasScreen> {
           }
 
           final tareas = snapshot.data ?? [];
+          final tareasFiltradas = _filtroEstado == 'Todas'
+              ? tareas
+              : tareas.where((tarea) => tarea.estado == _filtroEstado).toList();
 
           if (tareas.isEmpty) {
-            return const Center(
-              child: Text('No hay tareas disponibles'),
-            );
+            return const Center(child: Text('No hay tareas disponibles'));
           }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: tareas.length,
-            itemBuilder: (context, index) {
-              final tarea = tareas[index];
-
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  onTap: () async {
-                    final resultado = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DetalleTareaScreen(
-                          tarea: tarea,
-                          apiService: widget.apiService,
-                          almacenamientoService: widget.almacenamientoService,
-                        ),
-                      ),
-                    );
-                      if (resultado == true && mounted) {
-                        setState(_cargarTareas);
-                        }
-                  },
-                  leading: CircleAvatar(
-                    backgroundColor:
-                        _colorEstado(tarea.estado).withValues(alpha: 0.15),
-                    child: Icon(
-                      tarea.estado == 'Completada'
-                          ? Icons.check
-                          : Icons.assignment_outlined,
-                      color: _colorEstado(tarea.estado),
-                    ),
-                  ),
-                  title: Text(
-                    tarea.titulo,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Usuario asignado: ${tarea.usuarioId}',
-                  ),
-                  trailing: Text(
-                    tarea.estado,
-                    style: TextStyle(
-                      color: _colorEstado(tarea.estado),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Wrap(
+                  spacing: 8,
+                  children: ['Todas', 'Pendiente', 'En proceso', 'Completada']
+                      .map((estado) {
+                        return ChoiceChip(
+                          label: Text(estado),
+                          selected: _filtroEstado == estado,
+                          onSelected: (seleccionado) {
+                            if (seleccionado) {
+                              setState(() {
+                                _filtroEstado = estado;
+                              });
+                            }
+                          },
+                        );
+                      })
+                      .toList(),
                 ),
-              );
-            },
+              ),
+              Expanded(
+                child: tareasFiltradas.isEmpty
+                    ? const Center(child: Text('No hay tareas con este estado'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: tareasFiltradas.length,
+                        itemBuilder: (context, index) {
+                          final tarea = tareasFiltradas[index];
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              onTap: () async {
+                                final resultado = await Navigator.push<bool>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => DetalleTareaScreen(
+                                      tarea: tarea,
+                                      apiService: widget.apiService,
+                                      almacenamientoService:
+                                          widget.almacenamientoService,
+                                    ),
+                                  ),
+                                );
+
+                                if (resultado == true && mounted) {
+                                  setState(_cargarTareas);
+                                }
+                              },
+                              leading: CircleAvatar(
+                                backgroundColor: _colorEstado(tarea.estado)
+                                    .withValues(alpha: 0.15),
+                                child: Icon(
+                                  tarea.estado == 'Completada'
+                                      ? Icons.check
+                                      : Icons.assignment_outlined,
+                                  color: _colorEstado(tarea.estado),
+                                ),
+                              ),
+                              title: Text(
+                                tarea.titulo,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Usuario asignado: ${tarea.usuarioId}',
+                              ),
+                              trailing: Text(
+                                tarea.estado,
+                                style: TextStyle(
+                                  color: _colorEstado(tarea.estado),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
