@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/usuario_tarea_widget.dart';
+import '../widgets/resumen_tareas_widget.dart';
 import '../models/tarea.dart';
 import '../services/api_service.dart';
 import '../services/almacenamiento_service.dart';
@@ -143,6 +144,7 @@ class _TareasScreenState extends State<TareasScreen> {
           }
           return Column(
             children: [
+              ResumenTareasWidget(tareas: tareas),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TextField(
