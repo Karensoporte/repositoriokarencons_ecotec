@@ -141,15 +141,20 @@ class _TareasScreenState extends State<TareasScreen> {
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  onTap: () {
-                    Navigator.push(
+                  onTap: () async {
+                    final resultado = await Navigator.push<bool>(
                       context,
                       MaterialPageRoute(
                         builder: (context) => DetalleTareaScreen(
                           tarea: tarea,
+                          apiService: widget.apiService,
+                          almacenamientoService: widget.almacenamientoService,
                         ),
                       ),
                     );
+                      if (resultado == true && mounted) {
+                        setState(_cargarTareas);
+                        }
                   },
                   leading: CircleAvatar(
                     backgroundColor:
