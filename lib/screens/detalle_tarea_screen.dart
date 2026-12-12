@@ -53,6 +53,40 @@ class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
     Navigator.pop(context, true);
   }
 }
+Future<void> _eliminarTarea() async {
+  final confirmar = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Eliminar tarea'),
+      content: const Text(
+        '¿Estás seguro de que deseas eliminar esta tarea?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Eliminar'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmar != true || !mounted) return;
+
+  await widget.almacenamientoService.eliminarTarea(_tarea.id);
+
+  if (!mounted) return;
+
+  Navigator.pop(context, true);
+}
+
   Color _colorEstado(String estado) {
     switch (estado) {
       case 'Completada':
@@ -76,6 +110,11 @@ class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
       onPressed: _editarTarea,
       icon: const Icon(Icons.edit),
       tooltip: 'Editar tarea',
+    ),
+    IconButton(
+      onPressed: _eliminarTarea,
+      icon: const Icon(Icons.delete),
+      tooltip: 'Eliminar tarea',
     ),
   ],
       ),
