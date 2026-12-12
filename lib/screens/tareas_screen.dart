@@ -23,12 +23,21 @@ class TareasScreen extends StatefulWidget {
 class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Tarea>> _tareasFuture;
   String _filtroEstado = 'Todas';
+  final TextEditingController _busquedaController =
+    TextEditingController();
+
+String _busqueda = '';
 
   @override
   void initState() {
     super.initState();
     _cargarTareas();
   }
+  @override
+void dispose() {
+  _busquedaController.dispose();
+  super.dispose();
+}
 
   Future<List<Tarea>> _obtenerTareas() async {
     final tareasGuardadas = await widget.almacenamientoService.obtenerTareas();
@@ -118,17 +127,54 @@ class _TareasScreenState extends State<TareasScreen> {
           }
 
           final tareas = snapshot.data ?? [];
-          final tareasFiltradas = _filtroEstado == 'Todas'
+
+          final tareasPorEstado = _filtroEstado == 'Todas'
               ? tareas
               : tareas.where((tarea) => tarea.estado == _filtroEstado).toList();
+
+          final textoBusqueda = _busqueda.toLowerCase().trim();
+
+          final tareasFiltradas = tareasPorEstado.where((tarea) {
+            return tarea.titulo.toLowerCase().contains(textoBusqueda) ||
+                tarea.descripcion.toLowerCase().contains(textoBusqueda);
+          }).toList();
 
           if (tareas.isEmpty) {
             return const Center(child: Text('No hay tareas disponibles'));
           }
           return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
+           children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: TextField(
+                    controller: _busquedaController,
+                    decoration: InputDecoration(
+                      hintText: 'Buscar tarea por título o descripción',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _busqueda.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _busquedaController.clear();
+                                setState(() {
+                                  _busqueda = '';
+                                });
+                              },
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: (valor) {
+                      setState(() {
+                        _busqueda = valor;
+                      });
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
                 child: Wrap(
                   spacing: 8,
                   children: ['Todas', 'Pendiente', 'En proceso', 'Completada']
