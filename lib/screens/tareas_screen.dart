@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/tarjeta_tarea.dart';
+import '../widgets/usuario_tarea_widget.dart';
 import '../models/tarea.dart';
 import '../services/api_service.dart';
 import '../services/almacenamiento_service.dart';
 import 'detalle_tarea_screen.dart';
-import 'formulario_tarea_screen.dart';
 import '../models/usuario.dart';
+import 'formulario_tarea_screen.dart';
 
 class TareasScreen extends StatefulWidget {
   final ApiService apiService;
@@ -59,6 +59,12 @@ class _TareasScreenState extends State<TareasScreen> {
 
   void _cargarTareas() {
     _tareasFuture = _obtenerTareas();
+  }
+
+  void _reintentarUsuarios() {
+    setState(() {
+      _usuariosFuture = widget.apiService.obtenerUsuarios();
+    });
   }
 
   Future<void> _abrirFormulario() async {
@@ -196,39 +202,26 @@ class _TareasScreenState extends State<TareasScreen> {
                         itemBuilder: (context, index) {
                           final tarea = tareasFiltradas[index];
 
-                          return FutureBuilder<List<Usuario>>(
-                            future: _usuariosFuture,
-                            builder: (context, usuariosSnapshot) {
-                              final usuarios = usuariosSnapshot.data ?? [];
-                              final usuario = usuarios.where(
-                                (u) => u.id == tarea.usuarioId,
+                          return UsuarioTareaWidget(
+                            tarea: tarea,
+                            usuariosFuture: _usuariosFuture,
+                            onRetry: _reintentarUsuarios,
+                            onTap: () async {
+                              final resultado = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => DetalleTareaScreen(
+                                    tarea: tarea,
+                                    apiService: widget.apiService,
+                                    almacenamientoService:
+                                        widget.almacenamientoService,
+                                  ),
+                                ),
                               );
 
-                              final nombreUsuario = usuario.isNotEmpty
-                                  ? usuario.first.nombre
-                                  : 'Usuario ${tarea.usuarioId}';
-
-                              return TarjetaTarea(
-                                tarea: tarea,
-                                nombreUsuario: nombreUsuario,
-                                onTap: () async {
-                                  final resultado = await Navigator.push<bool>(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => DetalleTareaScreen(
-                                        tarea: tarea,
-                                        apiService: widget.apiService,
-                                        almacenamientoService:
-                                            widget.almacenamientoService,
-                                      ),
-                                    ),
-                                  );
-
-                                  if (resultado == true && mounted) {
-                                    setState(_cargarTareas);
-                                  }
-                                },
-                              );
+                              if (resultado == true && mounted) {
+                                setState(_cargarTareas);
+                              }
                             },
                           );
                         },

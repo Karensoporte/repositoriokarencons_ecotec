@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tarea.dart';
@@ -23,8 +22,7 @@ class FormularioTareaScreen extends StatefulWidget {
   });
 
   @override
-  State<FormularioTareaScreen> createState() =>
-      _FormularioTareaScreenState();
+  State<FormularioTareaScreen> createState() => _FormularioTareaScreenState();
 }
 
 class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
@@ -42,13 +40,13 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
   @override
   void initState() {
     super.initState();
-     if (widget.tarea != null) {
-    _titulo.text = widget.tarea!.titulo;
-    _descripcion.text = widget.tarea!.descripcion;
-    _usuarioId = widget.tarea!.usuarioId;
-    _tipo = widget.tarea!.tipo;
-    _estado = widget.tarea!.estado;
-  }
+    if (widget.tarea != null) {
+      _titulo.text = widget.tarea!.titulo;
+      _descripcion.text = widget.tarea!.descripcion;
+      _usuarioId = widget.tarea!.usuarioId;
+      _tipo = widget.tarea!.tipo;
+      _estado = widget.tarea!.estado;
+    }
     _cargarUsuarios();
   }
 
@@ -60,72 +58,89 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
   }
 
   Future<void> _cargarUsuarios() async {
+    List<Usuario> usuarios = [];
+
     try {
-      final usuarios = await widget.apiService.obtenerUsuarios();
-      if (!mounted) return;
-      setState(() {
-        _usuarios = usuarios;
-        _usuarioId = widget.tarea != null
-    ? widget.tarea!.usuarioId
-    : (usuarios.isEmpty ? null : usuarios.first.id);
-        _cargando = false;
-      });
+      usuarios = await widget.apiService.obtenerUsuarios();
+
+      if (usuarios.isNotEmpty) {
+        await widget.almacenamientoService.guardarUsuarios(usuarios);
+      }
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _cargando = false);
+      usuarios = await widget.almacenamientoService.obtenerUsuarios();
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _usuarios = usuarios;
+
+      _usuarioId = widget.tarea != null
+          ? widget.tarea!.usuarioId
+          : (usuarios.isEmpty ? null : usuarios.first.id);
+
+      _cargando = false;
+    });
+
+    if (usuarios.isEmpty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error al cargar usuarios.')),
+        const SnackBar(
+          content: Text(
+            'No hay usuarios disponibles. Conéctate a Internet para cargarlos.',
+          ),
+        ),
       );
     }
   }
 
-Future<void> _guardar() async {
-  if (!_formKey.currentState!.validate() || _usuarioId == null) return;
+  Future<void> _guardar() async {
+    if (!_formKey.currentState!.validate() || _usuarioId == null) return;
 
-  setState(() => _guardando = true);
+    setState(() => _guardando = true);
 
-  try {
-    final tarea = Tarea(
-      id: widget.tarea?.id ??
-          await widget.almacenamientoService.obtenerSiguienteId(),
-      usuarioId: _usuarioId!,
-      titulo: _titulo.text.trim(),
-      descripcion: _descripcion.text.trim(),
-      estado: _estado,
-      tipo: _tipo,
-    );
+    try {
+      final tarea = Tarea(
+        id:
+            widget.tarea?.id ??
+            await widget.almacenamientoService.obtenerSiguienteId(),
+        usuarioId: _usuarioId!,
+        titulo: _titulo.text.trim(),
+        descripcion: _descripcion.text.trim(),
+        estado: _estado,
+        tipo: _tipo,
+      );
 
-    if (widget.tarea == null) {
-      await widget.almacenamientoService.agregarTarea(tarea);
-   } else {
-  await widget.almacenamientoService.actualizarTarea(tarea);
+      if (widget.tarea == null) {
+        await widget.almacenamientoService.agregarTarea(tarea);
+      } else {
+        await widget.almacenamientoService.actualizarTarea(tarea);
 
-  if (widget.tarea!.estado != tarea.estado) {
-    final seguimiento = SeguimientoTarea(
-      id: await widget.almacenamientoService
-          .obtenerSiguienteIdSeguimiento(),
-      tareaId: tarea.id,
-      descripcion: 'Se actualizó el estado de la tarea',
-      estadoAnterior: widget.tarea!.estado,
-      estadoNuevo: tarea.estado,
-      fecha: DateTime.now(),
-    );
+        if (widget.tarea!.estado != tarea.estado) {
+          final seguimiento = SeguimientoTarea(
+            id: await widget.almacenamientoService
+                .obtenerSiguienteIdSeguimiento(),
+            tareaId: tarea.id,
+            descripcion: 'Se actualizó el estado de la tarea',
+            estadoAnterior: widget.tarea!.estado,
+            estadoNuevo: tarea.estado,
+            fecha: DateTime.now(),
+          );
 
-    await widget.almacenamientoService.agregarSeguimiento(seguimiento);
+          await widget.almacenamientoService.agregarSeguimiento(seguimiento);
+        }
+      }
+
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar la tarea.')),
+      );
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
   }
-}
-
-    if (!mounted) return;
-    Navigator.pop(context, true);
-  } catch (_) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No se pudo guardar la tarea.')),
-    );
-  } finally {
-    if (mounted) setState(() => _guardando = false);
-  }
-}
 
   @override
   Widget build(BuildContext context) {

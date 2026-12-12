@@ -19,5 +19,14 @@ class Usuario {
       correo: json['email'] as String? ?? 'Sin correo',
       nombreUsuario: json['username'] as String? ?? 'Sin usuario',
     );
+    
   }
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': nombre,
+      'email': correo,
+      'username': nombreUsuario,
+    };
+}
 }

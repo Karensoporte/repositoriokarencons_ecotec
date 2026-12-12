@@ -5,13 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tarea.dart';
 import '../models/seguimiento_tarea.dart';
+import '../models/usuario.dart';
 
 class AlmacenamientoService {
   const AlmacenamientoService();
 
   static const String _claveTareas = 'tareas_guardadas';
   static const String _claveSeguimientos = 'seguimientos_guardados';
-
+  static const String _claveUsuarios = 'usuarios_guardados';
   Future<void> guardarTareas(List<Tarea> tareas) async {
     final preferencias = await SharedPreferences.getInstance();
 
@@ -22,6 +23,32 @@ class AlmacenamientoService {
       jsonEncode(datos),
     );
   }
+
+Future<void> guardarUsuarios(List<Usuario> usuarios) async {
+  final preferencias = await SharedPreferences.getInstance();
+
+  final datos = usuarios.map((usuario) => usuario.toJson()).toList();
+
+  await preferencias.setString(
+    _claveUsuarios,
+    jsonEncode(datos),
+  );
+}
+
+Future<List<Usuario>> obtenerUsuarios() async {
+  final preferencias = await SharedPreferences.getInstance();
+
+  final datosGuardados = preferencias.getString(_claveUsuarios);
+
+  if (datosGuardados == null) {
+    return [];
+  }
+
+  final List<dynamic> datos = jsonDecode(datosGuardados);
+
+  return datos.map((json) => Usuario.fromJson(json)).toList();
+}
+
   Future<void> guardarSeguimientos(
   List<SeguimientoTarea> seguimientos,
 ) async {
