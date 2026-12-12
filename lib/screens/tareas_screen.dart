@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/tarjeta_tarea.dart';
 import '../models/tarea.dart';
 import '../services/api_service.dart';
 import '../services/almacenamiento_service.dart';
@@ -23,21 +24,21 @@ class TareasScreen extends StatefulWidget {
 class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Tarea>> _tareasFuture;
   String _filtroEstado = 'Todas';
-  final TextEditingController _busquedaController =
-    TextEditingController();
+  final TextEditingController _busquedaController = TextEditingController();
 
-String _busqueda = '';
+  String _busqueda = '';
 
   @override
   void initState() {
     super.initState();
     _cargarTareas();
   }
+
   @override
-void dispose() {
-  _busquedaController.dispose();
-  super.dispose();
-}
+  void dispose() {
+    _busquedaController.dispose();
+    super.dispose();
+  }
 
   Future<List<Tarea>> _obtenerTareas() async {
     final tareasGuardadas = await widget.almacenamientoService.obtenerTareas();
@@ -70,17 +71,6 @@ void dispose() {
 
     if (resultado == true && mounted) {
       setState(_cargarTareas);
-    }
-  }
-
-  Color _colorEstado(String estado) {
-    switch (estado) {
-      case 'Completada':
-        return Colors.green;
-      case 'En proceso':
-        return Colors.orange;
-      default:
-        return Colors.blue;
     }
   }
 
@@ -143,38 +133,38 @@ void dispose() {
             return const Center(child: Text('No hay tareas disponibles'));
           }
           return Column(
-           children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: TextField(
-                    controller: _busquedaController,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar tarea por título o descripción',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _busqueda.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _busquedaController.clear();
-                                setState(() {
-                                  _busqueda = '';
-                                });
-                              },
-                            )
-                          : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  controller: _busquedaController,
+                  decoration: InputDecoration(
+                    hintText: 'Buscar tarea por título o descripción',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _busqueda.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _busquedaController.clear();
+                              setState(() {
+                                _busqueda = '';
+                              });
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    onChanged: (valor) {
-                      setState(() {
-                        _busqueda = valor;
-                      });
-                    },
                   ),
+                  onChanged: (valor) {
+                    setState(() {
+                      _busqueda = valor;
+                    });
+                  },
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(12),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
                 child: Wrap(
                   spacing: 8,
                   children: ['Todas', 'Pendiente', 'En proceso', 'Completada']
@@ -203,53 +193,25 @@ void dispose() {
                         itemBuilder: (context, index) {
                           final tarea = tareasFiltradas[index];
 
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: ListTile(
-                              onTap: () async {
-                                final resultado = await Navigator.push<bool>(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => DetalleTareaScreen(
-                                      tarea: tarea,
-                                      apiService: widget.apiService,
-                                      almacenamientoService:
-                                          widget.almacenamientoService,
-                                    ),
+                          return TarjetaTarea(
+                            tarea: tarea,
+                            onTap: () async {
+                              final resultado = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => DetalleTareaScreen(
+                                    tarea: tarea,
+                                    apiService: widget.apiService,
+                                    almacenamientoService:
+                                        widget.almacenamientoService,
                                   ),
-                                );
+                                ),
+                              );
 
-                                if (resultado == true && mounted) {
-                                  setState(_cargarTareas);
-                                }
-                              },
-                              leading: CircleAvatar(
-                                backgroundColor: _colorEstado(tarea.estado)
-                                    .withValues(alpha: 0.15),
-                                child: Icon(
-                                  tarea.estado == 'Completada'
-                                      ? Icons.check
-                                      : Icons.assignment_outlined,
-                                  color: _colorEstado(tarea.estado),
-                                ),
-                              ),
-                              title: Text(
-                                tarea.titulo,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Text(
-                                'Usuario asignado: ${tarea.usuarioId}',
-                              ),
-                              trailing: Text(
-                                tarea.estado,
-                                style: TextStyle(
-                                  color: _colorEstado(tarea.estado),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
+                              if (resultado == true && mounted) {
+                                setState(_cargarTareas);
+                              }
+                            },
                           );
                         },
                       ),
