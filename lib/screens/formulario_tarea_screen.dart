@@ -8,6 +8,7 @@ import '../services/almacenamiento_service.dart';
 import '../widgets/campo_texto_tarea.dart';
 import '../widgets/selector_usuario.dart';
 import '../widgets/selector_opcion_tarea.dart';
+import '../models/seguimiento_tarea.dart';
 
 class FormularioTareaScreen extends StatefulWidget {
   final ApiService apiService;
@@ -96,9 +97,23 @@ Future<void> _guardar() async {
 
     if (widget.tarea == null) {
       await widget.almacenamientoService.agregarTarea(tarea);
-    } else {
-      await widget.almacenamientoService.actualizarTarea(tarea);
-    }
+   } else {
+  await widget.almacenamientoService.actualizarTarea(tarea);
+
+  if (widget.tarea!.estado != tarea.estado) {
+    final seguimiento = SeguimientoTarea(
+      id: await widget.almacenamientoService
+          .obtenerSiguienteIdSeguimiento(),
+      tareaId: tarea.id,
+      descripcion: 'Se actualizó el estado de la tarea',
+      estadoAnterior: widget.tarea!.estado,
+      estadoNuevo: tarea.estado,
+      fecha: DateTime.now(),
+    );
+
+    await widget.almacenamientoService.agregarSeguimiento(seguimiento);
+  }
+}
 
     if (!mounted) return;
     Navigator.pop(context, true);

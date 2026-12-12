@@ -4,11 +4,13 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tarea.dart';
+import '../models/seguimiento_tarea.dart';
 
 class AlmacenamientoService {
   const AlmacenamientoService();
 
   static const String _claveTareas = 'tareas_guardadas';
+  static const String _claveSeguimientos = 'seguimientos_guardados';
 
   Future<void> guardarTareas(List<Tarea> tareas) async {
     final preferencias = await SharedPreferences.getInstance();
@@ -20,6 +22,35 @@ class AlmacenamientoService {
       jsonEncode(datos),
     );
   }
+  Future<void> guardarSeguimientos(
+  List<SeguimientoTarea> seguimientos,
+) async {
+  final preferencias = await SharedPreferences.getInstance();
+
+  final datos = seguimientos
+      .map((seguimiento) => seguimiento.toJson())
+      .toList();
+
+  await preferencias.setString(
+    _claveSeguimientos,
+    jsonEncode(datos),
+  );
+}
+Future<List<SeguimientoTarea>> obtenerSeguimientos() async {
+  final preferencias = await SharedPreferences.getInstance();
+
+  final datosGuardados = preferencias.getString(_claveSeguimientos);
+
+  if (datosGuardados == null) {
+    return [];
+  }
+
+  final List<dynamic> datos = jsonDecode(datosGuardados);
+
+  return datos
+      .map((json) => SeguimientoTarea.fromJson(json))
+      .toList();
+}
 
   Future<List<Tarea>> obtenerTareas() async {
     final preferencias = await SharedPreferences.getInstance();
@@ -36,7 +67,28 @@ class AlmacenamientoService {
         .map((json) => Tarea.fromJson(json))
         .toList();
   }
+  Future<void> agregarSeguimiento(
+  SeguimientoTarea nuevoSeguimiento,
+) async {
+  final seguimientos = await obtenerSeguimientos();
 
+  seguimientos.insert(0, nuevoSeguimiento);
+
+  await guardarSeguimientos(seguimientos);
+}
+Future<int> obtenerSiguienteIdSeguimiento() async {
+  final seguimientos = await obtenerSeguimientos();
+
+  if (seguimientos.isEmpty) {
+    return 1;
+  }
+
+  final mayorId = seguimientos
+      .map((seguimiento) => seguimiento.id)
+      .reduce((a, b) => a > b ? a : b);
+
+  return mayorId + 1;
+}
   Future<int> obtenerSiguienteId() async {
     final tareas = await obtenerTareas();
 
@@ -75,13 +127,15 @@ class AlmacenamientoService {
     await guardarTareas(tareas);
   }
 
-  Future<void> eliminarTarea(int id) async {
-    final tareas = await obtenerTareas();
+Future<void> eliminarTarea(int id) async {
+  final tareas = await obtenerTareas();
+  tareas.removeWhere((tarea) => tarea.id == id);
+  await guardarTareas(tareas);
 
-    tareas.removeWhere((tarea) => tarea.id == id);
-
-    await guardarTareas(tareas);
-  }
+  final seguimientos = await obtenerSeguimientos();
+  seguimientos.removeWhere((seguimiento) => seguimiento.tareaId == id);
+  await guardarSeguimientos(seguimientos);
+}
 
   Future<void> eliminarTareasGuardadas() async {
     final preferencias = await SharedPreferences.getInstance();

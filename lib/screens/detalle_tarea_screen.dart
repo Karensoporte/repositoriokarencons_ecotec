@@ -5,6 +5,7 @@ import '../models/tarea.dart';
 import '../services/api_service.dart';
 import '../services/almacenamiento_service.dart';
 import 'formulario_tarea_screen.dart';
+import '../models/seguimiento_tarea.dart';
 
 class DetalleTareaScreen extends StatefulWidget {
   final Tarea tarea;
@@ -23,6 +24,14 @@ class DetalleTareaScreen extends StatefulWidget {
 }
 class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
   late Tarea _tarea;
+  Future<List<SeguimientoTarea>> _obtenerHistorial() async {
+  final seguimientos =
+      await widget.almacenamientoService.obtenerSeguimientos();
+
+  return seguimientos
+      .where((seguimiento) => seguimiento.tareaId == _tarea.id)
+      .toList();
+}
     @override
   void initState() {
     super.initState();
@@ -182,6 +191,49 @@ Future<void> _eliminarTarea() async {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+            ),
+            const Divider(height: 32),
+
+            const Text(
+              'Historial de seguimiento',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+            const SizedBox(height: 12),
+
+            FutureBuilder<List<SeguimientoTarea>>(
+              future: _obtenerHistorial(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Text('No se pudo cargar el historial.');
+                }
+
+                final historial = snapshot.data ?? [];
+
+                if (historial.isEmpty) {
+                  return const Text('Esta tarea todavía no tiene seguimiento.');
+                }
+
+                return Column(
+                  children: historial.map((seguimiento) {
+                    return Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.history),
+                        title: Text(seguimiento.descripcion),
+                        subtitle: Text(
+                          '${seguimiento.estadoAnterior} → ${seguimiento.estadoNuevo}\n'
+                          '${seguimiento.fecha.toLocal()}',
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
             ),
           ],
         ),
