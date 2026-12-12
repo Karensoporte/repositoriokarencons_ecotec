@@ -4,9 +4,15 @@ import '../models/tarea.dart';
 
 class TarjetaTarea extends StatelessWidget {
   final Tarea tarea;
+  final String nombreUsuario;
   final VoidCallback onTap;
 
-  const TarjetaTarea({super.key, required this.tarea, required this.onTap});
+  const TarjetaTarea({
+    super.key,
+    required this.tarea,
+    required this.nombreUsuario,
+    required this.onTap,
+  });
 
   Color _colorEstado(String estado) {
     switch (estado) {
@@ -38,7 +44,7 @@ class TarjetaTarea extends StatelessWidget {
           tarea.titulo,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        subtitle: Text('Usuario asignado: ${tarea.usuarioId}'),
+        subtitle: Text('Usuario asignado: $nombreUsuario'),
         trailing: Text(
           tarea.estado,
           style: TextStyle(
