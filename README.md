@@ -48,6 +48,7 @@ Las visitas se contemplan como un tipo de tarea, permitiendo administrar diferen
 
 - Consultar usuarios mediante un servicio REST.
 - Visualizar información de usuarios.
+- Consultar las tareas de cada usuario al tocarlo, con su resumen por estado y las pendientes primero.
 - Asignar responsables a las tareas.
 - Conservar usuarios consultados localmente para facilitar su disponibilidad sin conexión.
 
