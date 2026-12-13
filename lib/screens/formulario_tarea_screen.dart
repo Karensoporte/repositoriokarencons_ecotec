@@ -37,6 +37,8 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
   bool _cargando = true;
   bool _guardando = false;
 
+  bool get _esEdicion => widget.tarea != null;
+
   @override
   void initState() {
     super.initState();
@@ -145,7 +147,7 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nueva tarea')),
+      appBar: AppBar(title: Text(_esEdicion ? 'Editar tarea' : 'Nueva tarea')),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : _construirFormulario(),
@@ -188,7 +190,7 @@ class _FormularioTareaScreenState extends State<FormularioTareaScreen> {
             ),
             const SizedBox(height: 18),
             SelectorOpcionTarea(
-              etiqueta: 'Estado inicial',
+              etiqueta: _esEdicion ? 'Estado' : 'Estado inicial',
               valor: _estado,
               opciones: const ['Pendiente', 'En proceso', 'Completada'],
               onChanged: (valor) {
