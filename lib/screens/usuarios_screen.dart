@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../models/usuario.dart';
+import '../services/almacenamiento_service.dart';
 import '../services/api_service.dart';
+import 'tareas_usuario_screen.dart';
 
 class UsuariosScreen extends StatefulWidget {
   final ApiService apiService;
+  final AlmacenamientoService almacenamientoService;
 
-  const UsuariosScreen({super.key, this.apiService = const ApiService()});
+  const UsuariosScreen({
+    super.key,
+    this.apiService = const ApiService(),
+    this.almacenamientoService = const AlmacenamientoService(),
+  });
 
   @override
   State<UsuariosScreen> createState() => _UsuariosScreenState();
@@ -34,6 +41,19 @@ class _UsuariosScreenState extends State<UsuariosScreen> {
     setState(() {
       _usuariosFuture = widget.apiService.obtenerUsuarios();
     });
+  }
+
+  void _abrirTareas(Usuario usuario) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TareasUsuarioScreen(
+          usuario: usuario,
+          apiService: widget.apiService,
+          almacenamientoService: widget.almacenamientoService,
+        ),
+      ),
+    );
   }
 
   @override
@@ -135,7 +155,8 @@ class _UsuariosScreenState extends State<UsuariosScreen> {
                                   Text('@${usuario.nombreUsuario}'),
                                 ],
                               ),
-                              trailing: const Icon(Icons.person_outline),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _abrirTareas(usuario),
                             ),
                           );
                         },
