@@ -20,6 +20,24 @@ void main() {
     expect(tarea.tipo, 'Visita');
   });
 
+  test('Convierte una tarea completada desde JSON', () {
+    final tarea = Tarea.fromJson({
+      'id': 1,
+      'userId': 2,
+      'title': 'Visita al cliente',
+      'completed': true,
+    });
+
+    expect(tarea.estado, 'Completada');
+  });
+
+  test('Usa valores por defecto si faltan datos en el JSON', () {
+    final tarea = Tarea.fromJson({'id': 1});
+
+    expect(tarea.titulo, 'Sin título');
+    expect(tarea.tipo, 'General');
+  });
+
   test('Convierte una tarea en JSON', () {
     const tarea = Tarea(
       id: 1,

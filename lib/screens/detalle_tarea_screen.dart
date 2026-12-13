@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/tarea.dart';
+import '../models/usuario.dart';
 import '../services/api_service.dart';
 import '../services/almacenamiento_service.dart';
 import 'formulario_tarea_screen.dart';
@@ -23,6 +24,15 @@ class DetalleTareaScreen extends StatefulWidget {
 
 class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
   late Tarea _tarea;
+  late final Future<List<Usuario>> _usuariosFuture;
+
+  Future<List<Usuario>> _obtenerUsuarios() async {
+    try {
+      return await widget.apiService.obtenerUsuarios();
+    } catch (_) {
+      return widget.almacenamientoService.obtenerUsuarios();
+    }
+  }
 
   Future<List<SeguimientoTarea>> _obtenerHistorial() async {
     final seguimientos = await widget.almacenamientoService
@@ -41,6 +51,7 @@ class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
   void initState() {
     super.initState();
     _tarea = widget.tarea;
+    _usuariosFuture = _obtenerUsuarios();
   }
 
   Future<void> _editarTarea() async {
@@ -172,7 +183,20 @@ class _DetalleTareaScreenState extends State<DetalleTareaScreen> {
             ListTile(
               leading: const Icon(Icons.person_outline),
               title: const Text('Usuario asignado'),
-              subtitle: Text('Usuario ${_tarea.usuarioId}'),
+              subtitle: FutureBuilder<List<Usuario>>(
+                future: _usuariosFuture,
+                builder: (context, snapshot) {
+                  final coincidencias = (snapshot.data ?? <Usuario>[]).where(
+                    (usuario) => usuario.id == _tarea.usuarioId,
+                  );
+
+                  return Text(
+                    coincidencias.isNotEmpty
+                        ? coincidencias.first.nombre
+                        : 'Usuario ${_tarea.usuarioId}',
+                  );
+                },
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.category_outlined),
